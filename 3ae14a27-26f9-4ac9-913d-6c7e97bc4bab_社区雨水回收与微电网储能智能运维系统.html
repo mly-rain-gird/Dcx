@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>社区雨水回收与微电网储能智能运维平台</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<script src="https://fastly.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+:root{
+  --bg:#0a141d; --bg2:#0e1c28; --card:#122433; --card2:#162c3e;
+  --line:rgba(148,197,222,.14); --txt:#e6f1f7; --sub:#8fb0c3;
+  --teal:#2dd4bf; --green:#34d399; --blue:#38bdf8; --amber:#fbbf24; --red:#f87171; --purple:#a78bfa;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,rgba(45,212,191,.10),transparent 60%),var(--bg);color:var(--txt);font-size:14px;overflow:hidden}
+.app{display:flex;height:100vh}
+/* ===== 侧边栏 ===== */
+.sidebar{width:232px;flex:none;background:linear-gradient(180deg,#0d1d2a,#0a1620);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 14px}
+.logo{display:flex;gap:11px;align-items:center;padding:0 8px 20px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.logo-mark{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#14b8a6,#0ea5e9);display:grid;place-items:center;font-size:21px;box-shadow:0 6px 18px rgba(20,184,166,.35)}
+.logo b{font-size:14.5px;line-height:1.35;display:block}
+.logo small{color:var(--sub);font-size:11px;letter-spacing:.5px}
+.nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:10px;color:var(--sub);cursor:pointer;transition:.18s;border:1px solid transparent;user-select:none}
+.nav-item .ico{width:18px;text-align:center;font-size:15px}
+.nav-item:hover{background:rgba(45,212,191,.08);color:var(--txt)}
+.nav-item.active{background:linear-gradient(90deg,rgba(45,212,191,.18),rgba(45,212,191,.04));color:#fff;border-color:rgba(45,212,191,.25)}
+.nav-item.active .ico{color:var(--teal)}
+.side-foot{margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.side-foot .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-right:7px}
+.side-foot p{font-size:12px;color:var(--sub);line-height:1.7}
+/* ===== 主区 ===== */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--line);background:rgba(10,20,29,.72);backdrop-filter:blur(8px)}
+.topbar h1{font-size:17px;font-weight:700;letter-spacing:.5px}
+.topbar h1 span{color:var(--teal)}
+.top-right{display:flex;align-items:center;gap:18px;color:var(--sub);font-size:12.5px}
+.pill{display:flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.content{flex:1;overflow-y:auto;padding:24px 26px 34px}
+.content::-webkit-scrollbar{width:8px}
+.content::-webkit-scrollbar-thumb{background:rgba(148,197,222,.2);border-radius:8px}
+.view{display:none;animation:fade .28s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ===== 卡片与网格 ===== */
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-h h3{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card-h h3::before{content:"";width:4px;height:15px;border-radius:3px;background:linear-gradient(180deg,var(--teal),var(--blue))}
+.card-h .tag{font-size:11.5px;color:var(--sub);border:1px solid var(--line);padding:3px 9px;border-radius:999px}
+.kpi{position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.18),transparent 70%)}
+.kpi .label{color:var(--sub);font-size:12.5px;margin-bottom:9px}
+.kpi .val{font-size:29px;font-weight:900;letter-spacing:.5px}
+.kpi .val small{font-size:13px;color:var(--sub);font-weight:500;margin-left:4px}
+.kpi .sub{margin-top:8px;font-size:12px;color:var(--sub)}
+.up{color:var(--green)} .down{color:var(--red)} .warn{color:var(--amber)}
+.chart{width:100%;height:280px}
+.chart.sm{height:230px}
+.chart.lg{height:330px}
+/* ===== 状态徽章 ===== */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:500}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{color:var(--green);background:rgba(52,211,153,.12)}
+.b-run{color:var(--blue);background:rgba(56,189,248,.12)}
+.b-warn{color:var(--amber);background:rgba(251,191,36,.13)}
+.b-err{color:var(--red);background:rgba(248,113,113,.13)}
+.b-off{color:var(--sub);background:rgba(148,197,222,.1)}
+/* ===== 表格 ===== */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--sub);font-weight:500;font-size:12px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid rgba(148,197,222,.08);color:#cfe3ee}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:.15s}
+tbody tr:hover{background:rgba(45,212,191,.05)}
+/* ===== 拓扑图 ===== */
+.topo{display:grid;grid-template-columns:1fr 56px 1fr;align-items:center;gap:0;padding:6px 0}
+.topo-col{display:flex;flex-direction:column;gap:14px;align-items:center}
+.node{width:100%;max-width:250px;border:1px solid var(--line);border-radius:14px;padding:13px 15px;background:rgba(255,255,255,.03);text-align:center}
+.node .n-ico{font-size:22px}
+.node b{display:block;margin:6px 0 3px;font-size:13.5px}
+.node small{color:var(--sub);font-size:11.5px}
+.node.rain{border-color:rgba(56,189,248,.35);box-shadow:0 0 24px rgba(56,189,248,.08) inset}
+.node.energy{border-color:rgba(45,212,191,.35);box-shadow:0 0 24px rgba(45,212,191,.08) inset}
+.flow{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--teal)}
+.flow .line{width:2px;height:46px;background:linear-gradient(180deg,var(--teal),transparent);position:relative}
+.flow .line::after{content:"";position:absolute;bottom:-1px;left:-4px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--teal)}
+.flow span{font-size:11px;color:var(--sub);writing-mode:vertical-rl;letter-spacing:2px}
+/* ===== 告警列表 ===== */
+.alarm{display:flex;gap:13px;padding:13px 4px;border-bottom:1px solid rgba(148,197,222,.08);align-items:flex-start}
+.alarm:last-child{border-bottom:none}
+.alarm .a-ico{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:16px}
+.a-ico.h{background:rgba(248,113,113,.14);color:var(--red)}
+.a-ico.m{background:rgba(251,191,36,.14);color:var(--amber)}
+.a-ico.l{background:rgba(56,189,248,.14);color:var(--blue)}
+.alarm .a-body{flex:1;min-width:0}
+.alarm .a-body p{font-size:13px;line-height:1.5}
+.alarm .a-body small{color:var(--sub);font-size:11.5px}
+.btn{border:1px solid rgba(45,212,191,.4);background:rgba(45,212,191,.12);color:var(--teal);padding:6px 14px;border-radius:9px;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{background:rgba(45,212,191,.24)}
+.btn.gray{border-color:var(--line);background:rgba(255,255,255,.04);color:var(--sub)}
+.btn:disabled{opacity:.45;cursor:default}
+/* ===== AI 对话 ===== */
+.ai-wrap{display:grid;grid-template-columns:1.25fr .9fr;gap:16px}
+.chat{display:flex;flex-direction:column;height:430px}
+.chat-msgs{flex:1;overflow-y:auto;padding:6px 4px;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:10px;max-width:88%}
+.msg .av{width:32px;height:32px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:15px}
+.msg.ai .av{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg.user .av{background:#244055}
+.bubble{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:13px;line-height:1.65}
+.msg.user .bubble{background:rgba(45,212,191,.14);border-color:rgba(45,212,191,.3)}
+.chat-input{display:flex;gap:10px;padding-top:14px}
+.chat-input input{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:11px 14px;color:var(--txt);outline:none;font-size:13px}
+.chat-input input:focus{border-color:rgba(45,212,191,.5)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.quick button{font-size:12px;color:var(--sub);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.quick button:hover{color:var(--teal);border-color:rgba(45,212,191,.4)}
+/* 进度条 */
+.bar{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--blue))}
+.metric-row{display:flex;justify-content:space-between;font-size:12.5px;margin-top:13px}
+.metric-row span{color:var(--sub)}
+.metric-row b{font-weight:600}
+.note{font-size:12px;color:var(--sub);line-height:1.7;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.18);border-radius:12px;padding:12px 14px;margin-top:14px}
+.section-title{font-size:13.5px;color:var(--sub);margin:4px 2px 12px;letter-spacing:1px}
+@media(max-width:1180px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2,.ai-wrap{grid-template-columns:1fr}.sidebar{width:76px}.logo b,.logo small,.nav-item span.txt,.side-foot{display:none}.nav-item{justify-content:center}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== 侧边导航 ===== -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">⚡</div>
+      <div><b>雨水·储能<br>智能运维平台</b><small>AI O&amp;M PROTOTYPE</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-item active" data-route="dashboard"><span class="ico">◈</span><span class="txt">运行总览</span></div>
+      <div class="nav-item" data-route="rain"><span class="ico">💧</span><span class="txt">雨水回收</span></div>
+      <div class="nav-item" data-route="storage"><span class="ico">🔋</span><span class="txt">储能微电网</span></div>
+      <div class="nav-item" data-route="ai"><span class="ico">🤖</span><span class="txt">AI 智能运维</span></div>
+      <div class="nav-item" data-route="energy"><span class="ico">📊</span><span class="txt">能耗与收益</span></div>
+      <div class="nav-item" data-route="devices"><span class="ico">🛠</span><span class="txt">设备与告警</span></div>
+    </nav>
+    <div class="side-foot">
+      <p><span class="dot"></span>系统在线 · 数据每 3 秒刷新</p>
+      <p style="margin-top:6px">演示数据为模拟生成，用于课程设计原型展示</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">运行总览 <span>/ Dashboard</span></h1>
+      <div class="top-right">
+        <div class="pill"><span class="dot"></span>边缘网关在线</div>
+        <div class="pill" id="clock">--:--:--</div>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- ========== 视图：运行总览 ========== -->
+      <section class="view active" id="view-dashboard">
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="card kpi"><div class="label">今日雨水回收量</div><div class="val" id="kpiRain">126.8<small>m³</small></div><div class="sub up">▲ 较昨日 +8.4%</div></div>
+          <div class="card kpi"><div class="label">储能电池 SOC</div><div class="val" id="kpiSoc">68<small>%</small></div><div class="sub">充放电策略：峰谷套利</div></div>
+          <div class="card kpi"><div class="label">今日绿电占比</div><div class="val">73.2<small>%</small></div><div class="sub up">▲ 较上周 +5.1%</div></div>
+          <div class="card kpi"><div class="label">待处理告警</div><div class="val warn" id="kpiAlarm">3<small>条</small></div><div class="sub">其中高风险 1 条</div></div>
+        </div>
+
+        <div class="grid g2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-h"><h3>24 小时雨水回收与回用</h3><span class="tag">单位 m³</span></div>
+            <div class="chart" id="cRain"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>微电网功率平衡</h3><span class="tag">单位 kW</span></div>
+            <div class="chart" id="cPower"></div>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h3>系统能量流拓扑</h3><span class="tag">实时状态</span></div>
+            <div class="topo">
+              <div class="topo-col">
+                <div class="node rain"><div class="n-ico">🌧</div><b>降雨采集</b><small>雨水井 / 屋面集雨</small></div>
+                <div class="node rain"><div class="n-ico">🧪</div><b>过滤消毒</b><small>弃流 · 沉淀 · 过滤 · 紫外</small></div>
+                <div class="node rain"><div class="n-ico">🚰</div><b>蓄水池</b><small>液位 3.82 m / 容量 500 m³</small></div>
+              </div>
+              <div class="flow"><span>回收回用</span><div class="line"></div><div class="line"></div><div class="line"></div></div>
+              <div class="topo-col">
+                <div class="node energy"><div class="n-ico">☀</div><b>光伏阵列</b><small>当前出力 46.2 kW</small></div>
+                <div class="node energy"><div class="n-ico">🔋</div><b>储能系统</b><small>充 18.6 / 放 0.0 kW</small></div>
+                <div class="node energy"><div class="n-ico">🏘</div><b>社区负载 / 电网</b><small>负载 52.8 kW · 余电上网</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>实时告警</h3><span class="tag">最近 5 条</span></div>
+            <div id="dashAlarms"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 视图：雨水回收 ========== -->
+      <section class="view" id="view-rain">
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="card kpi"><div class="label">蓄水池液位</div><div class="val">3.82<small>m</small></div><div class="sub">库容利用率 76.4%</div></div>
+          <div class="card kpi"><div class="label">今日回收量</div><div class="val">126.8<small>m³</small></div><div class="sub up">▲ 环比 +8.4%</div></div>
+          <div class="card kpi"><div class="label">今日回用量</div><div class="val">98.5<small>m³</small></div><div class="sub">绿化 62 · 道路 36.5</div></div>
+          <div class="card kpi"><div class="label">水质达标率</div><div class="val">98.6<small>%</small></div><div class="sub">浊度 / COD / pH 正常</div></div>
+        </div>
+        <div class="grid g2" style="margin-bottom:16px">
+          <div class="card"><div class="card-h"><h3>近 7 日降雨与回收量</h3><span class="tag">mm / m³</span></div><div class="chart" id="cRainWeek"></div></div>
+          <div class="card"><div class="card-h"><h3>回用水去向结构</h3><span class="tag">今日</span></div><div class="chart" id="cReusePie"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>雨水处理设备状态</h3><span class="tag">4 台设备</span></div>
+          <table>
+            <thead><tr><th>设备编号</th><th>设备名称</th><th>运行参数</th><th>状态</th><th>最近巡检</th></tr></thead>
+            <tbody>
+              <tr><td>RW-P01</td><td>雨水提升泵</td><td>频率 38.5 Hz · 电流 6.2 A</td><td><span class="badge b-run">运行中</span></td><td>2026-12-22 09:20</td></tr>
+              <tr><td>RW-F01</td><td>全自动过滤器</td><td>压差 0.08 MPa · 反冲洗待机</td><td><span class="badge b-ok">正常</span></td><td>2026-12-22 09:20</td></tr>
+              <tr><td>RW-U01</td><td>紫外消毒装置</td><td>灯管累计 3120 h</td><td><span class="badge b-warn">灯管待更换</span></td><td>2026-12-20 16:02</td></tr>
+              <tr><td>RW-V01</td><td>电动弃流阀</td><td>开度 100% · 无渗漏</td><td><span class="badge b-ok">正常</span></td><td>2026-12-22 09:20</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ========== 视图：储能微电网 ========== -->
+      <section class="view" id="view-storage">
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="card kpi"><div class="label">电池组 SOC</div><div class="val">68<small>%</small></div><div class="sub">额定容量 250 kWh</div></div>
+          <div class="card kpi"><div class="label">当前充放电功率</div><div class="val" id="kpiPwr">+18.6<small>kW</small></div><div class="sub">充电中（谷段）</div></div>
+          <div class="card kpi"><div class="label">电池健康度 SOH</div><div class="val">96.2<small>%</small></div><div class="sub">衰减速率 0.03%/月</div></div>
+          <div class="card kpi"><div class="label">今日峰谷套利</div><div class="val">¥ 486<small></small></div><div class="sub up">▲ 较昨日 +12.3%</div></div>
+        </div>
+        <div class="grid g2" style="margin-bottom:16px">
+          <div class="card"><div class="card-h"><h3>SOC 与充放电功率曲线</h3><span class="tag">24h</span></div><div class="chart" id="cSoc"></div></div>
+          <div class="card"><div class="card-h"><h3>各电池簇健康度</h3><span class="tag">4 簇</span></div><div class="chart" id="cCell"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>电池簇实时数据</h3><span class="tag">BMS 上报</span></div>
+          <table>
+            <thead><tr><th>簇编号</th><th>电压 (V)</th><th>温度 (℃)</th><th>SOC</th><th>SOH</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>BAT-A1</td><td>742.6</td><td>26.4</td><td>70%</td><td>96.8%</td><td><span class="badge b-ok">正常</span></td></tr>
+              <tr><td>BAT-A2</td><td>741.9</td><td>27.1</td><td>69%</td><td>96.4%</td><td><span class="badge b-ok">正常</span></td></tr>
+              <tr><td>BAT-B1</td><td>740.2</td><td>31.8</td><td>66%</td><td>95.1%</td><td><span class="badge b-warn">温度偏高</span></td></tr>
+              <tr><td>BAT-B2</td><td>742.1</td><td>26.9</td><td>67%</td><td>96.5%</td><td><span class="badge b-ok">正常</span></td></tr>
+            </tbody>
+          </table>
+          <div class="note">AI 策略：谷段（00:00–08:00）充电，峰段（18:00–21:00）放电；当 B1 簇温度超过 32℃ 时自动降功率并启动液冷。</div>
+        </div>
+      </section>
+
+      <!-- ========== 视图：AI 运维 ========== -->
+      <section class="view" id="view-ai">
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="card kpi"><div class="label">故障预测准确率</div><div class="val">92.4<small>%</small></div><div class="sub">近 30 天验证集</div></div>
+          <div class="card kpi"><div class="label">模型预测性告警</div><div class="val warn">5<small>条</small></div><div class="sub">未来 7 天风险</div></div>
+          <div class="card kpi"><div class="label">平均故障提前量</div><div class="val">36<small>h</small></div><div class="sub">较传统阈值告警提前</div></div>
+          <div class="card kpi"><div class="label">工单闭环率</div><div class="val">94.7<small>%</small></div><div class="sub up">本月</div></div>
+        </div>
+
+        <div class="ai-wrap">
+          <div class="card">
+            <div class="card-h"><h3>AI 故障预测与维护建议</h3><span class="tag">LSTM + 规则引擎</span></div>
+            <table>
+              <thead><tr><th>设备</th><th>风险</th><th>剩余寿命/时间</th><th>AI 建议</th><th>操作</th></tr></thead>
+              <tbody id="aiRiskBody"></tbody>
+            </table>
+          </div>
+          <div class="card chat">
+            <div class="card-h"><h3>智能运维助手</h3><span class="tag">问答 / 诊断</span></div>
+            <div class="chat-msgs" id="chatMsgs">
+              <div class="msg ai"><div class="av">🤖</div><div class="bubble">您好，我是运维助手。可以问我雨水回收、储能充放电、故障原因和检修建议，也可以直接点击下方快捷问题。</div></div>
+            </div>
+            <div class="quick">
+              <button data-q="蓄水池液位下降很快是什么原因？">液位下降快</button>
+              <button data-q="电池簇温度偏高怎么处理？">电池温度高</button>
+              <button data-q="今天储能怎么充放电最省钱？">充放电策略</button>
+              <button data-q="雨水水质不达标怎么办？">水质异常</button>
+            </div>
+            <div class="chat-input">
+              <input id="chatInput" placeholder="输入运维问题，回车发送…">
+              <button class="btn" id="chatSend">发送</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 视图：能耗与收益 ========== -->
+      <section class="view" id="view-energy">
+        <div class="grid g4" style="margin-bottom:16px">
+          <div class="card kpi"><div class="label">本月总用电</div><div class="val">18.6<small>万 kWh</small></div><div class="sub">同比 -6.2%</div></div>
+          <div class="card kpi"><div class="label">光伏自发自用</div><div class="val">7.9<small>万 kWh</small></div><div class="sub">自用率 88.4%</div></div>
+          <div class="card kpi"><div class="label">雨水替代自来水</div><div class="val">3,860<small>m³</small></div><div class="sub">节水收益约 ¥1.54 万</div></div>
+          <div class="card kpi"><div class="label">综合节能收益</div><div class="val">¥ 9.86<small>万</small></div><div class="sub up">含峰谷套利与节水</div></div>
+        </div>
+        <div class="grid g2">
+          <div class="card"><div class="card-h"><h3>近 6 个月用电与绿电</h3><span class="tag">万 kWh</span></div><div class="chart" id="cMonth"></div></div>
+          <div class="card"><div class="card-h"><h3>能源结构</h3><span class="tag">本月</span></div><div class="chart" id="cEnergyPie"></div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-h"><h3>节能收益构成</h3><span class="tag">本月估算</span></div>
+          <div id="saveBars"></div>
+        </div>
+      </section>
+
+      <!-- ========== 视图：设备与告警 ========== -->
+      <section class="view" id="view-devices">
+        <div class="grid g2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-h"><h3>告警中心</h3><span class="tag" id="alarmCountTag">3 条待处理</span></div>
+            <div id="allAlarms"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>设备台账与健康度</h3><span class="tag">共 12 台</span></div>
+            <table>
+              <thead><tr><th>设备</th><th>类型</th><th>健康度</th><th>状态</th></tr></thead>
+              <tbody id="deviceBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>运维工单</h3><span class="tag">本月</span></div>
+          <table>
+            <thead><tr><th>工单号</th><th>问题</th><th>负责人</th><th>优先级</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>WO-20261223-01</td><td>B1 电池簇温度偏高，需检查液冷回路</td><td>张工</td><td><span class="badge b-warn">中</span></td><td><span class="badge b-run">处理中</span></td></tr>
+              <tr><td>WO-20261222-03</td><td>紫外灯管寿命到期，安排更换</td><td>李工</td><td><span class="badge b-warn">中</span></td><td><span class="badge b-off">待派单</span></td></tr>
+              <tr><td>WO-20261221-02</td><td>雨水提升泵轴承异响复检</td><td>王工</td><td><span class="badge b-ok">低</span></td><td><span class="badge b-ok">已完成</span></td></tr>
+              <tr><td>WO-20261218-01</td><td>光伏组件清洗与遮挡排查</td><td>赵工</td><td><span class="badge b-ok">低</span></td><td><span class="badge b-ok">已完成</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ================= 数据（模拟） ================= */
+const alarms=[
+  {id:1,level:'h',title:'B1 电池簇温度达到 31.8℃，接近告警阈值',time:'10 分钟前',loc:'储能舱 B',desc:'AI 预测 24h 内存在热失控风险，已自动降功率并启动液冷。'},
+  {id:2,level:'m',title:'紫外消毒灯管累计运行 3120h，建议尽快更换',time:'2 小时前',loc:'雨水处理间',desc:'灯管寿命约 3000h，消毒效率可能下降。'},
+  {id:3,level:'m',title:'蓄水池液位 3.82m，接近高水位预警线 4.2m',time:'5 小时前',loc:'地下蓄水池',desc:'降雨持续，建议提前加大回用与排放。'},
+  {id:4,level:'l',title:'光伏阵列 3 号组串发电效率偏低',time:'昨天 18:20',loc:'屋顶光伏',desc:'疑似遮挡或组件积灰，已生成巡检工单。'},
+  {id:5,level:'l',title:'雨水提升泵振动值轻微上升',time:'2 天前',loc:'雨水泵房',desc:'已安排轴承复检，当前运行正常。'}
+];
+const risks=[
+  {dev:'BAT-B1 电池簇',risk:'高',eta:'约 18 小时',advice:'检查液冷泵与风道，降低充放电倍率，必要时隔离该簇。',cls:'b-err'},
+  {dev:'RW-U01 紫外灯',risk:'中',eta:'约 3 天',advice:'更换灯管并记录累计时长，更换后做水质复测。',cls:'b-warn'},
+  {dev:'RW-P01 提升泵',risk:'中',eta:'约 7 天',advice:'检查轴承与对中，必要时安排预防性维修。',cls:'b-warn'},
+  {dev:'PV-03 组串',risk:'低',eta:'约 15 天',advice:'清洗组件并排查遮挡，对比组串电流。',cls:'b-run'},
+  {dev:'RW-F01 过滤器',risk:'低',eta:'约 20 天',advice:'根据压差安排反冲洗与滤料检查。',cls:'b-run'}
+];
+const devices=[
+  ['PV-01~08','光伏阵列',94,'运行中','b-run'],
+  ['BAT-A/B','储能电池簇',96,'运行中','b-run'],
+  ['PCS-01','储能变流器',97,'运行中','b-run'],
+  ['RW-P01','雨水提升泵',91,'运行中','b-run'],
+  ['RW-F01','过滤器',95,'正常','b-ok'],
+  ['RW-U01','紫外消毒',72,'待维护','b-warn'],
+  ['RW-V01','电动阀',98,'正常','b-ok'],
+  ['WT-01','气象站',99,'正常','b-ok'],
+  ['EM-01','能源管理主机',97,'正常','b-ok'],
+  ['SC-01','充电桩',93,'运行中','b-run'],
+  ['LIGHT-01','景观照明',96,'正常','b-ok'],
+  ['CCTV-01','视频监控',98,'正常','b-ok']
+];
+const saveBars=[
+  ['峰谷电价套利',4.26,86],['雨水替代自来水',1.54,31],['光伏自发自用',3.12,63],['需量管理与节能改造',0.94,19]
+];
+
+/* ================= 路由 ================= */
+const titles={
+  dashboard:'运行总览 / Dashboard',rain:'雨水回收 / Rainwater',storage:'储能微电网 / Microgrid',
+  ai:'AI 智能运维 / AI O&M',energy:'能耗与收益 / Energy',devices:'设备与告警 / Devices'
+};
+const charts={};
+let currentRoute='dashboard';
+function route(r){
+  currentRoute=r;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.route===r));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+r));
+  document.getElementById('pageTitle').innerHTML=titles[r];
+  setTimeout(()=>{initCharts(r);Object.values(charts).forEach(c=>c&&c.resize());},60);
+}
+document.getElementById('nav').addEventListener('click',e=>{
+  const item=e.target.closest('.nav-item');if(item)route(item.dataset.route);
+});
+
+/* ================= 时钟与实时微波动 ================= */
+function tick(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  document.getElementById('clock').textContent=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+setInterval(tick,1000);tick();
+setInterval(()=>{
+  const rain=126.8+(Math.random()-.5)*1.2;
+  const soc=Math.max(55,Math.min(78,68+(Math.random()-.5)*.8));
+  document.getElementById('kpiRain').innerHTML=rain.toFixed(1)+'<small>m³</small>';
+  document.getElementById('kpiSoc').innerHTML=soc.toFixed(0)+'<small>%</small>';
+  document.getElementById('kpiPwr').innerHTML=(18.6+(Math.random()-.5)*1.4).toFixed(1)+'<small>kW</small>';
+},3000);
+
+/* ================= 告警渲染 ================= */
+function alarmIcon(l){return l==='h'?'⚠':l==='m'?'◔':'ℹ';}
+function renderAlarms(container,full){
+  const el=document.getElementById(container);if(!el)return;
+  el.innerHTML=alarms.map(a=>`
+    <div class="alarm">
+      <div class="a-ico ${a.level}">${alarmIcon(a.level)}</div>
+      <div class="a-body">
+        <p>${a.title}</p>
+        <small>${a.loc} · ${a.time}${full?'<br>'+a.desc:''}</small>
+      </div>
+      ${full?`<button class="btn" data-ack="${a.id}">处理</button>`:''}
+    </div>`).join('');
+}
+renderAlarms('dashAlarms',false);
+renderAlarms('allAlarms',true);
+document.getElementById('allAlarms').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-ack]');if(!btn)return;
+  const id=+btn.dataset.ack;
+  const a=alarms.find(x=>x.id===id);if(a){a.acked=true;btn.disabled=true;btn.textContent='已处理';}
+  const left=alarms.filter(x=>!x.acked).length;
+  document.getElementById('alarmCountTag').textContent=left+' 条待处理';
+  document.getElementById('kpiAlarm').innerHTML=left+'<small>条</small>';
+});
+
+/* ================= AI 风险表 / 设备表 / 收益条 ================= */
+document.getElementById('aiRiskBody').innerHTML=risks.map(r=>`
+  <tr><td>${r.dev}</td><td><span class="badge ${r.cls}">${r.risk}</span></td><td>${r.eta}</td><td style="color:#b9d4e2">${r.advice}</td>
+  <td><button class="btn gray" onclick="alert('已生成检修工单：${r.dev}')">生成工单</button></td></tr>`).join('');
+document.getElementById('deviceBody').innerHTML=devices.map(d=>`
+  <tr><td>${d[0]}</td><td>${d[1]}</td>
+  <td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:90px"><i style="width:${d[2]}%"></i></div>${d[2]}%</div></td>
+  <td><span class="badge ${d[4]}">${d[3]}</span></td></tr>`).join('');
+document.getElementById('saveBars').innerHTML=saveBars.map(s=>`
+  <div class="metric-row"><span>${s[0]}</span><b>¥ ${s[1]} 万</b></div>
+  <div class="bar"><i style="width:${s[2]}%"></i></div>`).join('');
+
+/* ================= AI 对话 ================= */
+const answers={
+  '液位':'蓄水池液位快速下降，优先排查：① 回用泵是否持续大流量运行；② 管道、阀门或池体是否渗漏；③ 降雨是否突然停止导致补给不足。建议先核对液位曲线与水泵电流，再检查阀井和管网。',
+  '温度':'B1 簇温度偏高时，先降低充放电倍率、启动液冷；检查液冷泵、管路是否堵塞、散热风道是否积灰。若温度超过 35℃ 或温差超过 8℃，应隔离该簇并安排检修。',
+  '充放电':'当前为谷段（00:00–08:00），适合低价充电；峰段（18:00–21:00）放电套利。光伏大发时优先自发自用，余电再充储能，可同时降低购电成本和需量电费。',
+  '水质':'水质不达标时，先看浊度、COD、pH 和余氯：浊度高应加强过滤与反冲洗；COD 偏高需检查弃流装置和雨水源头污染；消毒不达标应更换紫外灯管或调整投加量，复测合格后再回用。',
+  '默认':'已记录该问题。原型中可接入大模型 API 与设备知识库，结合实时遥测数据给出诊断；当前演示可尝试询问“液位、温度、充放电、水质”相关问题。'
+};
+function sendChat(text){
+  text=(text||'').trim();if(!text)return;
+  const box=document.getElementById('chatMsgs');
+  box.insertAdjacentHTML('beforeend',`<div class="msg user"><div class="av">🧑</div><div class="bubble">${text}</div></div>`);
+  const key=Object.keys(answers).find(k=>text.includes(k));
+  const reply=key?answers[key]:answers['默认'];
+  setTimeout(()=>{
+    box.insertAdjacentHTML('beforeend',`<div class="msg ai"><div class="av">🤖</div><div class="bubble">${reply}</div></div>`);
+    box.scrollTop=box.scrollHeight;
+  },450);
+  box.scrollTop=box.scrollHeight;
+}
+document.getElementById('chatSend').onclick=()=>{sendChat(document.getElementById('chatInput').value);document.getElementById('chatInput').value='';};
+document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('chatSend').click();}});
+document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>sendChat(b.dataset.q));
+
+/* ================= ECharts ================= */
+const baseText={color:'#8fb0c3'};
+const grid={left:48,right:20,top:42,bottom:34};
+function mk(id){
+  if(charts[id])return charts[id];
+  const el=document.getElementById(id);if(!el)return null;
+  const c=echarts.init(el);charts[id]=c;return c;
+}
+function initCharts(r){
+  const axisStyle={axisLine:{lineStyle:{color:'rgba(148,197,222,.25)'}},axisLabel:baseText,splitLine:{lineStyle:{color:'rgba(148,197,222,.08)'}}};
+  if(r==='dashboard'){
+    mk('cRain')?.setOption({
+      tooltip:{trigger:'axis',backgroundColor:'#122433',borderColor:'#2dd4bf',textStyle:{color:'#e6f1f7'}},
+      legend:{data:['回收量','回用量'],textStyle:baseText,top:6},
+      grid, xAxis:{type:'category',data:['00','04','08','12','16','20','24'],...axisStyle},
+      yAxis:{type:'value',...axisStyle},
+      series:[
+        {name:'回收量',type:'bar',data:[8,6,18,32,41,28,12],itemStyle:{color:'#38bdf8',borderRadius:[4,4,0,0]},barWidth:14},
+        {name:'回用量',type:'line',smooth:true,data:[5,4,12,24,30,22,8],lineStyle:{width:3,color:'#2dd4bf'},itemStyle:{color:'#2dd4bf'},areaStyle:{color:'rgba(45,212,191,.12)'}}
+      ]
+    });
+    mk('cPower')?.setOption({
+      tooltip:{trigger:'axis',backgroundColor:'#122433',borderColor:'#2dd4bf',textStyle:{color:'#e6f1f7'}},
+      legend:{data:['光伏','负载','储能','电网'],textStyle:baseText,top:6},
+      grid, xAxis:{type:'category',data:['00','04','08','12','16','20','24'],...axisStyle},
+      yAxis:{type:'value',...axisStyle},
+      series:[
+        {name:'光伏',type:'line',smooth:true,data:[0,0,18,46,42,12,0],itemStyle:{color:'#fbbf24'}},
+        {name:'负载',type:'line',smooth:true,data:[34,30,42,52,55,61,44],itemStyle:{color:'#38bdf8'}},
+        {name:'储能',type:'bar',data:[20,18,-6,-12,-8,22,16],itemStyle:{color:'#2dd4bf',borderRadius:[3,3,0,0]}},
+        {name:'电网',type:'line',smooth:true,data:[14,12,16,8,21,49,28],itemStyle:{color:'#a78bfa'}}
+      ]
+    });
+  }
+  if(r==='rain'){
+    mk('cRainWeek')?.setOption({
+      tooltip:{trigger:'axis',backgroundColor:'#122433',borderColor:'#38bdf8',textStyle:{color:'#e6f1f7'}},
+      legend:{data:['降雨量','回收量'],textStyle:baseText,top:6},
+      grid, xAxis:{type:'category',data:['12/17','12/18','12/19','12/20','12/21','12/22','12/23'],...axisStyle},
+      yAxis:[{type:'value',name:'mm',...axisStyle},{type:'value',name:'m³',...axisStyle}],
+      series:[
+        {name:'降雨量',type:'bar',data:[0,2,0,8,26,18,6],itemStyle:{color:'#38bdf8',borderRadius:[4,4,0,0]}},
+        {name:'回收量',type:'line',yAxisIndex:1,smooth:true,data:[42,55,38,86,168,142,127],lineStyle:{color:'#2dd4bf',width:3},itemStyle:{color:'#2dd4bf'}}
+      ]
+    });
+    mk('cReusePie')?.setOption({
+      tooltip:{trigger:'item',backgroundColor:'#122433',borderColor:'#2dd4bf',textStyle:{color:'#e6f1f7'}},
+      legend:{bottom:0,textStyle:baseText},
+      series:[{type:'pie',radius:['45%','70%'],center:['50%','45%'],
+        data:[{value:62,name:'绿化灌溉'},{value:36.5,name:'道路冲洗'},{value:18,name:'景观补水'},{value:6,name:'其他'}],
+        color:['#2dd4bf','#38bdf8','#a78bfa','#fbbf24'],label:{color:'#cfe3ee'}}]
+    });
+  }
+  if(r==='storage'){
+    mk('cSoc')?.setOption({
+      tooltip:{trigger:'axis',backgroundColor:'#122433',borderColor:'#2dd4bf',textStyle:{color:'#e6f1f7'}},
+      legend:{data:['SOC','充放电功率'],textStyle:baseText,top:6},
+      grid, xAxis:{type:'category',data:['00','04','08','12','16','20','24'],...axisStyle},
+      yAxis:[{type:'value',name:'%',min:0,max:100,...axisStyle},{type:'value',name:'kW',...axisStyle}],
+      series:[
+        {name:'SOC',type:'line',smooth:true,data:[42,55,72,68,58,45,68],lineStyle:{width:3,color:'#34d399'},itemStyle:{color:'#34d399'},areaStyle:{color:'rgba(52,211,153,.12)'}},
+        {name:'充放电功率',type:'bar',yAxisIndex:1,data:[22,20,-8,-14,-6,26,18],itemStyle:{color:'#2dd4bf',borderRadius:[3,3,0,0]}}
+      ]
+    });
+    mk('cCell')?.setOption({
+      tooltip:{trigger:'axis',backgroundColor:'#122433',borderColor:'#2dd4bf',textStyle:{color:'#e6f1f7'}},
+      grid, xAxis:{type:'category',data:['A1','A2','B1','B2'],...axisStyle},
+      yAxis:{type:'value',min:90,max:100,...axisStyle},
+      series:[{type:'bar',barWidth:34,data:[
+        {value:96.8,itemStyle:{color:'#34d399'}},
+        {value:96.4,itemStyle:{color:'#34d399'}},
+        {value:95.1,itemStyle:{color:'#fbbf24'}},
+        {value:96.5,itemStyle:{color:'#34d399'}}],
+        itemStyle:{borderRadius:[6,6,0,0]},label:{show:true,position:'top',color:'#cfe3ee'}}]
+    });
+  }
+  if(r==='energy'){
+    mk('cMonth')?.setOption({
+      tooltip:{trigger:'axis',backgroundColor:'#122433',borderColor:'#2dd4bf',textStyle:{color:'#e6f1f7'}},
+      legend:{data:['总用电','光伏绿电'],textStyle:baseText,top:6},
+      grid, xAxis:{type:'category',data:['7月','8月','9月','10月','11月','12月'],...axisStyle},
+      yAxis:{type:'value',...axisStyle},
+      series:[
+        {name:'总用电',type:'bar',data:[21.4,22.8,19.6,17.9,18.2,18.6],itemStyle:{color:'#38bdf8',borderRadius:[4,4,0,0]}},
+        {name:'光伏绿电',type:'bar',data:[6.2,7.0,7.6,8.1,7.4,7.9],itemStyle:{color:'#fbbf24',borderRadius:[4,4,0,0]}}
+      ]
+    });
+    mk('cEnergyPie')?.setOption({
+      tooltip:{trigger:'item',backgroundColor:'#122433',borderColor:'#2dd4bf',textStyle:{color:'#e6f1f7'}},
+      legend:{bottom:0,textStyle:baseText},
+      series:[{type:'pie',radius:['42%','68%'],center:['50%','45%'],
+        data:[{value:42,name:'市电'},{value:34,name:'光伏'},{value:16,name:'储能放电'},{value:8,name:'雨水回用折算'}],
+        color:['#a78bfa','#fbbf24','#2dd4bf','#38bdf8'],label:{color:'#cfe3ee'}}]
+    });
+  }
+}
+window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c&&c.resize()));
+initCharts('dashboard');
+</script>
+</body>
+</html>
